@@ -1,0 +1,14 @@
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+export const env = {
+  port: Number(process.env.PORT) || 5000,
+  nodeEnv: process.env.NODE_ENV || 'development',
+  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hu_pcreg',
+  useInMemoryFallback: process.env.USE_IN_MEMORY_FALLBACK !== 'false',
+  jwtSecret: process.env.JWT_SECRET || 'hu-pcreg-dev-secret-change-in-production-2026',
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
+  clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  cookieSecure: process.env.COOKIE_SECURE === 'true',
+};
