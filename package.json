@@ -4,7 +4,7 @@
   "private": true,
   "description": "HU-PCReg — Haramaya University Personal Computer Registration System (Full-Stack MERN)",
   "scripts": {
-    "build": "npm --prefix client install && npm --prefix client run build && npm --prefix server install --omit=dev",
+    "build": "npm --prefix client install --include=dev && npm --prefix client run build && npm --prefix server install --omit=dev",
     "start": "npm --prefix server start",
     "dev:server": "npm --prefix server run dev",
     "dev:client": "npm --prefix client run dev",
@@ -12,6 +12,6 @@
     "lint": "npm --prefix client run lint"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "22.x"
   }
 }
