@@ -18,7 +18,7 @@ export async function connectDatabase({ uri = env.mongodbUri, allowMemoryFallbac
   if (uri && uri !== 'memory') {
     try {
       await mongoose.connect(uri, {
-        serverSelectionTimeoutMS: 2500,
+        serverSelectionTimeoutMS: env.isProd ? 10000 : 2500,
       });
       return { mode: 'external', uri };
     } catch (error) {

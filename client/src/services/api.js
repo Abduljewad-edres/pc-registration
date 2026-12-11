@@ -1,4 +1,5 @@
 const TOKEN_KEY = 'hu_pcreg_token';
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY);
@@ -28,7 +29,7 @@ export async function apiRequest(path, { method = 'GET', body, headers = {} } = 
     config.body = JSON.stringify(body);
   }
 
-  const response = await fetch(`/api${path}`, config);
+  const response = await fetch(`${API_BASE}/api${path}`, config);
   const contentType = response.headers.get('content-type') || '';
 
   const data = contentType.includes('application/json')
@@ -48,7 +49,7 @@ export async function apiRequest(path, { method = 'GET', body, headers = {} } = 
 export async function downloadReportFile(queryParams, filename) {
   const token = getStoredToken();
   const qs = new URLSearchParams(queryParams).toString();
-  const response = await fetch(`/api/admin/reports/export?${qs}`, {
+  const response = await fetch(`${API_BASE}/api/admin/reports/export?${qs}`, {
     method: 'GET',
     credentials: 'include',
     headers: token ? { Authorization: `Bearer ${token}` } : {},

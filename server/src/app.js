@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
@@ -9,14 +12,36 @@ import authRoutes from './routes/authRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
 import { COMPUTER_BRANDS, HARAMAYA_DEPARTMENTS, STATUS_LABELS } from './utils/constants.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  // Required on Render / reverse proxies so rate-limiter and secure cookies see client IP & HTTPS
+  if (env.isProd) {
+    app.set('trust proxy', 1);
+  }
+
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          defaultSrc: ["'self'"],
+          scriptSrc: ["'self'"],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          imgSrc: ["'self'", 'data:', 'blob:'],
+          connectSrc: ["'self'", ...(env.clientOrigin ? env.clientOrigin.split(',').map((o) => o.trim()) : [])],
+        },
+      },
+    })
+  );
+
   app.use(
     cors({
       origin: (origin, callback) => {
-        // Allow requests without origin (curl, tests, mobile) and configured origins
+        // Allow same-origin/non-browser requests and configured origins
         if (!origin) return callback(null, true);
         const allowedOrigins = env.clientOrigin.split(',').map((o) => o.trim());
         if (allowedOrigins.includes(origin) || env.nodeEnv === 'development') {
@@ -52,6 +77,16 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/registrations', registrationRoutes);
   app.use('/api/admin', adminRoutes);
+
+  // Serve built React frontend in production / unified single-service deployment
+  const clientDistDir = path.resolve(__dirname, '../../client/dist');
+  const clientIndexHtml = path.join(clientDistDir, 'index.html');
+  if (env.nodeEnv !== 'test' && fs.existsSync(clientIndexHtml)) {
+    app.use(express.static(clientDistDir));
+    app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
+      res.sendFile(clientIndexHtml);
+    });
+  }
 
   app.use(notFoundHandler);
   app.use(errorHandler);

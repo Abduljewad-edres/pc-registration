@@ -12,7 +12,7 @@ async function startServer() {
     },
   });
 
-  if (dbInfo.mode === 'external' && env.nodeEnv === 'development') {
+  if (dbInfo.mode === 'external' && env.autoSeed) {
     await seedIfEmpty();
   } else if (env.nodeEnv !== 'test') {
     await ensureDefaultAdmin();
