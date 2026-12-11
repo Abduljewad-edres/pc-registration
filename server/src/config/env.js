@@ -5,11 +5,26 @@ dotenv.config();
 const nodeEnv = process.env.NODE_ENV || 'development';
 const isProd = nodeEnv === 'production';
 
+function sanitizeMongoUri(raw) {
+  if (!raw) return '';
+  let value = String(raw).trim();
+  if (
+    (value.startsWith('"') && value.endsWith('"')) ||
+    (value.startsWith("'") && value.endsWith("'"))
+  ) {
+    value = value.slice(1, -1).trim();
+  }
+  if (value.startsWith('MONGODB_URI=')) {
+    value = value.slice('MONGODB_URI='.length).trim();
+  }
+  return value;
+}
+
 export const env = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv,
   isProd,
-  mongodbUri: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/hu_pcreg',
+  mongodbUri: sanitizeMongoUri(process.env.MONGODB_URI) || (isProd ? '' : 'mongodb://127.0.0.1:27017/hu_pcreg'),
   useInMemoryFallback:
     process.env.USE_IN_MEMORY_FALLBACK !== undefined
       ? process.env.USE_IN_MEMORY_FALLBACK !== 'false'

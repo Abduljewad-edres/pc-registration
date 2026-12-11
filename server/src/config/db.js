@@ -16,6 +16,11 @@ export async function connectDatabase({ uri = env.mongodbUri, allowMemoryFallbac
   }
 
   if (uri && uri !== 'memory') {
+    if (!uri.startsWith('mongodb://') && !uri.startsWith('mongodb+srv://')) {
+      throw new Error(
+        `Invalid MONGODB_URI (starts with "${uri.slice(0, 12)}..."). Set MONGODB_URI in your host Environment Variables to a valid MongoDB Atlas URI starting with "mongodb+srv://" or "mongodb://".`
+      );
+    }
     try {
       await mongoose.connect(uri, {
         serverSelectionTimeoutMS: env.isProd ? 10000 : 2500,
@@ -27,6 +32,10 @@ export async function connectDatabase({ uri = env.mongodbUri, allowMemoryFallbac
       }
       console.warn(`Primary MongoDB unavailable (${error.message}). Starting in-memory MongoDB fallback...`);
     }
+  } else if (!allowMemoryFallback) {
+    throw new Error(
+      'MONGODB_URI is not set. Add MONGODB_URI in Render Dashboard -> Environment (e.g. mongodb+srv://user:pass@cluster.mongodb.net/hu_pcreg).'
+    );
   }
 
   const { MongoMemoryServer } = await import('mongodb-memory-server');
