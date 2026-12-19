@@ -1,5 +1,8 @@
 const TOKEN_KEY = 'hu_pcreg_token';
-const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '')
+  .replace(/\/api$/i, '');
 
 export function getStoredToken() {
   return localStorage.getItem(TOKEN_KEY);

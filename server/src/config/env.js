@@ -33,6 +33,7 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET || 'hu-pcreg-dev-secret-change-in-production-2026',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
+  allowVercelPreviews: process.env.ALLOW_VERCEL_PREVIEWS === 'true',
   cookieSecure:
     process.env.COOKIE_SECURE !== undefined
       ? process.env.COOKIE_SECURE === 'true'

@@ -23,8 +23,16 @@ export function createApp() {
     app.set('trust proxy', 1);
   }
 
+  const configuredOrigins = env.clientOrigin
+    ? env.clientOrigin
+        .split(',')
+        .map((o) => o.trim().replace(/\/+$/, ''))
+        .filter(Boolean)
+    : [];
+
   app.use(
     helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
@@ -32,32 +40,33 @@ export function createApp() {
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
           imgSrc: ["'self'", 'data:', 'blob:'],
-          connectSrc: ["'self'", ...(env.clientOrigin ? env.clientOrigin.split(',').map((o) => o.trim()) : [])],
+          connectSrc: ["'self'", ...configuredOrigins],
         },
       },
     })
   );
-
-  const configuredOrigins = env.clientOrigin
-    ? env.clientOrigin.split(',').map((o) => o.trim()).filter(Boolean)
-    : [];
 
   app.use((req, res, next) => {
     const host = req.get('host');
     cors({
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
+        const normalizedOrigin = origin.trim().replace(/\/+$/, '');
         let isSameHost = false;
         if (host) {
           try {
-            isSameHost = new URL(origin).host.toLowerCase() === host.toLowerCase();
+            isSameHost = new URL(normalizedOrigin).host.toLowerCase() === host.toLowerCase();
           } catch {
             isSameHost = false;
           }
         }
+        const isVercelPreview =
+          env.allowVercelPreviews && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(normalizedOrigin);
+
         if (
           isSameHost ||
-          configuredOrigins.includes(origin) ||
+          isVercelPreview ||
+          configuredOrigins.includes(normalizedOrigin) ||
           env.nodeEnv === 'development'
         ) {
           return callback(null, true);
@@ -93,13 +102,22 @@ export function createApp() {
   app.use('/api/registrations', registrationRoutes);
   app.use('/api/admin', adminRoutes);
 
-  // Serve built React frontend in production / unified single-service deployment
+  // Serve built React frontend if present; otherwise provide a clean API root status
   const clientDistDir = path.resolve(__dirname, '../../client/dist');
   const clientIndexHtml = path.join(clientDistDir, 'index.html');
   if (env.nodeEnv !== 'test' && fs.existsSync(clientIndexHtml)) {
     app.use(express.static(clientDistDir));
     app.get(/^(?!\/api(?:\/|$)).*/, (req, res) => {
       res.sendFile(clientIndexHtml);
+    });
+  } else {
+    app.get('/', (req, res) => {
+      res.json({
+        success: true,
+        service: 'HU-PCReg API',
+        status: 'running',
+        health: '/api/health',
+      });
     });
   }
 

@@ -16,7 +16,7 @@ function signToken(user) {
 function setAuthCookie(res, token) {
   res.cookie('hu_pcreg_token', token, {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: env.cookieSecure ? 'none' : 'lax',
     secure: env.cookieSecure,
     maxAge: 7 * 24 * 60 * 60 * 1000,
     path: '/',
@@ -112,7 +112,7 @@ export const login = asyncHandler(async (req, res) => {
 export const logout = asyncHandler(async (req, res) => {
   res.clearCookie('hu_pcreg_token', {
     httpOnly: true,
-    sameSite: 'lax',
+    sameSite: env.cookieSecure ? 'none' : 'lax',
     secure: env.cookieSecure,
     path: '/',
   });

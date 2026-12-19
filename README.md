@@ -6,7 +6,7 @@ HU-PCReg is a centralized MERN-stack web application designed for Haramaya Unive
 
 ## Architecture
 
-- **`server/`** — Node.js + Express.js REST API, Mongoose ODM, Zod validation, JWT HTTP-only cookie & Bearer authentication, atomic `RegistrationCounter` (`HU-PC-YYYY-000001`), CSV & Excel (`.xlsx`) export via `exceljs`, and `AuditLog` tracking. In production, Express also serves the built React frontend (`client/dist/`).
+- **`server/`** — Node.js + Express.js REST API, Mongoose ODM, Zod validation, JWT HTTP-only cookie & Bearer authentication, atomic `RegistrationCounter` (`HU-PC-YYYY-000001`), CSV & Excel (`.xlsx`) export via `exceljs`, and `AuditLog` tracking.
 - **`client/`** — React + Vite SPA with Public, PC Owner, and Administrator portals, role-based route protection, Dark/Light mode toggle, owner photo upload, and printable A4 Registration Confirmation Certificates.
 
 ## Local Development
@@ -27,18 +27,30 @@ npm install
 npm run dev    # Starts Vite dev server on http://localhost:5173 (proxies /api to :5000)
 ```
 
-## Deploy Both Frontend & Backend Together on Render
+## Split Production Deployment (Backend on Render + Frontend on Vercel)
 
-This repository is configured with [`render.yaml`](render.yaml) and root [`package.json`](package.json) so both the React frontend and Express backend deploy together as a single Render Web Service:
+### Step 1: Deploy Backend (`server/`) on Render
+1. Set up a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) (allow network access `0.0.0.0/0` for Render) and copy your `MONGODB_URI`.
+2. In Render Dashboard, create a **Web Service** (or use **New → Blueprint** with [`render.yaml`](render.yaml)):
+   - **Root Directory:** `server`
+   - **Build Command:** `npm install --omit=dev`
+   - **Start Command:** `npm start`
+   - **Health Check Path:** `/api/health`
+   - **Environment Variables:**
+     - `NODE_ENV=production`
+     - `USE_IN_MEMORY_FALLBACK=false`
+     - `AUTO_SEED=true`
+     - `JWT_SECRET=<random-secret>`
+     - `MONGODB_URI=<your-mongodb-atlas-uri>`
+     - `CLIENT_ORIGIN=https://<your-vercel-domain>.vercel.app` *(update after Step 2)*
+3. Copy your Render backend URL (e.g. `https://hu-pcreg-api.onrender.com`).
 
-1. **Create a MongoDB Database**: Set up a free cluster on [MongoDB Atlas](https://www.mongodb.com/atlas) (allow network access `0.0.0.0/0` for Render) and copy the connection string (`MONGODB_URI`).
-2. **Deploy via Render Blueprint (recommended)** or **Manual Web Service**:
-   - **Blueprint**: In Render Dashboard, choose **New → Blueprint**, select this GitHub repository, and enter your `MONGODB_URI` when prompted.
-   - **Manual Web Service**:
-     - **Build Command:** `npm run build`
-     - **Start Command:** `npm start`
-     - **Health Check Path:** `/api/health`
-     - **Environment Variables:** `NODE_ENV=production`, `USE_IN_MEMORY_FALLBACK=false`, `JWT_SECRET=<random-secret>`, `MONGODB_URI=<your-atlas-uri>`
+### Step 2: Deploy Frontend (`client/`) on Vercel
+1. In Vercel Dashboard, click **Add New → Project** and import this GitHub repository.
+2. Set **Root Directory** to `client` (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
+3. Add **Environment Variable**:
+   - `VITE_API_URL=https://<your-render-backend>.onrender.com`
+4. Deploy and copy your Vercel URL (e.g. `https://hu-pcreg.vercel.app`), then paste it into `CLIENT_ORIGIN` on Render (and redeploy Render if needed).
 
 ## Default Administrator Account
 - **Administrator:** `admin@pc.com` / `1234`
